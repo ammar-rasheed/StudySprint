@@ -8,6 +8,36 @@ export async function PATCH(
   const { id } = await context.params;
   const body = await req.json().catch(() => null);
 
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const isBoxOnlyUpdate =
+    body.box !== undefined && body.front === undefined && body.back === undefined;
+
+  if (isBoxOnlyUpdate) {
+    const box = body.box;
+    if (typeof box !== "number" || !Number.isInteger(box) || box < 1 || box > 5) {
+      return NextResponse.json(
+        { error: "Box must be an integer between 1 and 5" },
+        { status: 400 }
+      );
+    }
+
+    const { data, error } = await supabase
+      .from("cards")
+      .update({ box })
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ card: data });
+  }
+
   const front = typeof body?.front === "string" ? body.front.trim() : "";
   const back = typeof body?.back === "string" ? body.back.trim() : "";
 
